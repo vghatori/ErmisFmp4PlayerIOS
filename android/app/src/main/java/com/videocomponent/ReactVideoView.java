@@ -31,13 +31,6 @@ public class ReactVideoView extends SurfaceView implements SurfaceHolder.Callbac
         configureComponent();
     }
     
-    public void setState(boolean state) {
-        this.state = state;
-    }
-
-    public void setPlayerId(String playerId) {
-        this.playerId = playerId;
-    }
 
     public void configureComponent() {     
         surfaceHolder = getHolder();

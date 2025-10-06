@@ -40,7 +40,7 @@ function ErmisPlayerUI() {
             keyExtractor={item => item.id}
             style={{width: '100%', marginTop: 50}}
           />      
-          <VideoNativeComponent style={{width:"100%",height:"30%"}}/> 
+          <VideoNativeComponent style={{width:"100%",height:"30%"}} /> 
           <Button title="Play Stream" onPress={onPlay}/>
           <Button title="Stop Stream" onPress={onStop}/>
         </View>

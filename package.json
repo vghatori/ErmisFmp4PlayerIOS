@@ -12,7 +12,7 @@
 
   "codegenConfig" : {
     "name" : "NativeMediaSourceSpec",
-    "type" : "modules",
+    "type" : "components",
     "jsSrcsDir" : "specs",
     "android" : {
       "javaPackageName" : "com.nativemediasource"
