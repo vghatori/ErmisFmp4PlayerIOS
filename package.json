@@ -11,8 +11,8 @@
   },
 
   "codegenConfig" : {
-    "name" : "VideoNativeComponentSpec",
-    "type" : "components",
+    "name" : "NativeMediaSourceSpec",
+    "type" : "modules",
     "jsSrcsDir" : "specs",
     "android" : {
       "javaPackageName" : "com.nativemediasource"

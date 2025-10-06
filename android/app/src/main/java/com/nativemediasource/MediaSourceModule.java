@@ -18,6 +18,13 @@ import android.view.SurfaceHolder;
 import android.util.Base64;
 import android.media.MediaCodecInfo; 
 
+import android.media.AudioAttributes; 
+import 	android.media.AudioTrack;
+import android.media.AudioManager;
+import android.media.AudioFormat;
+
+import android.media.AudioFormat.Builder;
+
 import java.nio.ByteBuffer;
 import java.io.IOException;
 import java.nio.ByteOrder;
@@ -30,10 +37,13 @@ import okhttp3.WebSocket;
 import okhttp3.WebSocketListener;
 import okio.ByteString;
 
+
+
 public class MediaSourceModule extends NativeMediaSourceSpec {
   public static final String NAME = "NativeMediaSource";
   MediaCodec videoDecoder;
   MediaCodec audioDecoder;
+  AudioTrack audioPlayer; 
   private static boolean isStart = false;
   private static SurfaceHolder holder;
   private WebSocket webSocket;
@@ -48,6 +58,7 @@ public class MediaSourceModule extends NativeMediaSourceSpec {
 
   @Override
   public void startWebSocket() {
+
     OkHttpClient client = new OkHttpClient();
     Request request = new Request.Builder()
             .url("wss://streaming.ermis.network/stream-gate/software/Ermis-streaming/c6bb6751-8595-495a-ae9c-7d21b79ef834")
@@ -67,23 +78,19 @@ public class MediaSourceModule extends NativeMediaSourceSpec {
             }         
             @Override
             public void onMessage(WebSocket webSocket, ByteString bytes) {
-                
-               
-                byte[] data = bytes.toByteArray();
-                
-                ByteBuffer buffer = ByteBuffer.wrap(data);
-                
-                
-                int timestamp = buffer.getInt(); 
-                
-                
-                byte frameType = buffer.get();
-                
-                
+                byte[] data = bytes.toByteArray();               
+                ByteBuffer buffer = ByteBuffer.wrap(data);                            
+                int timestamp = buffer.getInt();                              
+                byte frameType = buffer.get();               
                 byte[] frameData = new byte[data.length - 5];
                 buffer.get(frameData);
-                byte[] annexBFrame = convertAvcCToAnnexB(frameData, 4);
-                decodeFrame(annexBFrame, timestamp, frameType == 0);             
+                if(frameType == 2) {
+                  decodeAudio(frameData, 0, frameType == 2);   
+                } else {
+                  byte[] annexBFrame = convertAvcCToAnnexB(frameData, 4);
+                  decodeVideo(annexBFrame, timestamp, frameType == 0);     
+                }
+                         
             }
         });
   }
@@ -93,14 +100,19 @@ public class MediaSourceModule extends NativeMediaSourceSpec {
     webSocket.cancel();
     videoDecoder.stop();
     videoDecoder.release();
-    holder.getSurface().release();
+    audioDecoder.stop();
+    audioDecoder.release();
+  }
+
+  @Override
+  public void readMessage() {
   }
 
   private void setupDecoders(JSONObject config) {
         try {
-            // Setup Video Decoder
+          //setup Video encoder
             JSONObject videoConfig = config.getJSONObject("videoConfig");
-            String videoCodec = "video/avc"; // "video/avc" hoặc "video/hevc"
+            String videoCodec = "video/avc"; 
             MediaFormat videoFormat = MediaFormat.createVideoFormat(
                 videoCodec,
                 videoConfig.getInt("codedWidth"),
@@ -111,46 +123,36 @@ public class MediaSourceModule extends NativeMediaSourceSpec {
                 videoConfig.getString("description"), 
                 Base64.DEFAULT
             );
-            ByteBuffer sps = ByteBuffer.wrap(new byte[]{
-                0x00, 0x00, 0x00, 0x01,
-                0x67, 0x64, 0x00, 0x1f, (byte)0xac, 0x2c, (byte)0xa5, 0x01, 0x40, 0x16,
-                (byte)0xec, 0x05, (byte)0xa8, 0x08, 0x08, 0x0a, 0x00, 0x00, 0x07, (byte)0xd0,
-                0x00, 0x01, (byte)0xd4, (byte)0xc1, (byte)0xc0, 0x00, 0x01, 0x31, 0x2c, 0x00,
-                0x00, (byte)0x98, (byte)0x96, (byte)0xb7, 0x79, 0x70
-            });
-            videoFormat.setByteBuffer("csd-0", sps);
 
-            ByteBuffer pps = ByteBuffer.wrap(new byte[]{
-                0x00, 0x00, 0x00, 0x01,
-                0x68, (byte)0xee, 0x3c, (byte)0xb0
-            });
-            videoFormat.setByteBuffer("csd-1", pps);
+            videoFormat.setByteBuffer("csd-0", ByteBuffer.wrap(videoDescription));
             videoFormat.setInteger(MediaFormat.KEY_PROFILE, MediaCodecInfo.CodecProfileLevel.AVCProfileHigh);
             videoFormat.setInteger(MediaFormat.KEY_LEVEL, MediaCodecInfo.CodecProfileLevel.AVCLevel31);
             videoFormat.setInteger(MediaFormat.KEY_FRAME_RATE, 30); 
+            
             videoDecoder = MediaCodec.createDecoderByType(videoCodec);
             videoDecoder.configure(videoFormat, holder.getSurface(), null, 0);
             videoDecoder.start();
             
-            // Setup cho Audio Decoder
-            // JSONObject audioConfig = config.getJSONObject("audioConfig");
-            // String audioCodec = "audio/mp4a-latm"; // "audio/mp4a-latm"
-            // MediaFormat audioFormat = MediaFormat.createAudioFormat(
-            //     audioCodec,
-            //     audioConfig.getInt("sampleRate"),
-            //     audioConfig.getInt("numberOfChannels")
-            // );
+            // Setup Audio Decoder
+            JSONObject audioConfig = config.getJSONObject("audioConfig");
+            String audioCodec = "audio/mp4a-latm"; 
+            MediaFormat audioFormat = MediaFormat.createAudioFormat(
+                audioCodec,
+                audioConfig.getInt("sampleRate"),
+                audioConfig.getInt("numberOfChannels")
+            );
             
-            // byte[] audioDescription = Base64.decode(
-            //     audioConfig.getString("description"),
-            //     Base64.DEFAULT
-            // );
-            // audioFormat.setByteBuffer("csd-0", ByteBuffer.wrap(audioDescription));
-            
-            // audioDecoder = MediaCodec.createDecoderByType(audioCodec);
-            // audioDecoder.configure(audioFormat, null, null, 0);
-            // audioDecoder.start();
-            //setupAudioTrack(audioConfig);
+            byte[] audioDescription = Base64.decode(
+                audioConfig.getString("description"),
+                Base64.DEFAULT
+            );
+            audioFormat.setByteBuffer("csd-0", ByteBuffer.wrap(audioDescription));
+            android.util.Log.e("format" ,"audioconfig: " + audioConfig);
+            audioDecoder = MediaCodec.createDecoderByType(audioCodec);
+            audioDecoder.configure(audioFormat, null, null, 0);
+            audioDecoder.start();
+            // dung audioTrack de play audio data sau khi decode xong 
+            setupAudioTrack(audioConfig); 
             
         } catch (JSONException | IOException e) {
             e.printStackTrace();
@@ -159,6 +161,40 @@ public class MediaSourceModule extends NativeMediaSourceSpec {
 
   public static void attachSurface(SurfaceHolder attachholder) {
     holder = attachholder;
+  }
+
+
+
+  private void setupAudioTrack(JSONObject config) {
+    int sampleRate = 48000;
+    try {
+       sampleRate = config.getInt("sampleRate");
+    } catch (Exception e){
+    }
+    AudioFormat audioFormat = new AudioFormat.Builder()
+              .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+              .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO)
+              .setSampleRate(sampleRate)
+              .build();
+
+    AudioAttributes attributes = new AudioAttributes.Builder()
+             .setUsage(AudioAttributes.USAGE_MEDIA)
+             .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+             .build();
+
+    int bufferSize = AudioTrack.getMinBufferSize(
+        sampleRate,
+        AudioFormat.CHANNEL_OUT_STEREO,
+        AudioFormat.ENCODING_PCM_16BIT
+    );
+    audioPlayer = new AudioTrack(
+      attributes,
+      audioFormat, 
+      bufferSize,
+      AudioTrack.MODE_STREAM,
+      AudioManager.AUDIO_SESSION_ID_GENERATE
+    );
+    audioPlayer.play();
   }
 
   public static byte[] convertAvcCToAnnexB(byte[] avcc, int nalLengthSize) {
@@ -186,26 +222,57 @@ public class MediaSourceModule extends NativeMediaSourceSpec {
 }
 
 
-  private void decodeFrame(byte[] buffer, int timestamp, boolean isKey) {
+  //decode Audio
+  private void decodeAudio(byte[] buffer, int timestamp, boolean isKey) {
     MediaCodec.BufferInfo bufferInfo = new MediaCodec.BufferInfo();
-    boolean isEOS = false;
+
+    long timeoutUs = 0;
+    int inIndex = audioDecoder.dequeueInputBuffer(timeoutUs);
+    if (inIndex >= 0) {
+      ByteBuffer inputBuffer = audioDecoder.getInputBuffer(inIndex);
+          
+      inputBuffer.clear();
+      inputBuffer.put(buffer); 
+      int flags = isKey ? MediaCodec.BUFFER_FLAG_KEY_FRAME : 0;
+      
+      audioDecoder.queueInputBuffer(inIndex, 0, buffer.length,
+          timestamp, flags);
+    }
+        
+    
+    int outIndex = audioDecoder.dequeueOutputBuffer(bufferInfo, timeoutUs); 
+
+            
+    while (outIndex >= 0) {
+        ByteBuffer outputBuffer = audioDecoder.getOutputBuffer(outIndex);
+        byte[] chunk = new byte[bufferInfo.size];
+        outputBuffer.get(chunk);
+        outputBuffer.clear();
+
+        audioPlayer.write(chunk, 0, chunk.length);
+        audioDecoder.releaseOutputBuffer(outIndex, false);
+        outIndex = audioDecoder.dequeueOutputBuffer(bufferInfo, timeoutUs);
+    }     
+  }
+  //decode Video
+  private void decodeVideo(byte[] buffer, int timestamp, boolean isKey) {
+    MediaCodec.BufferInfo bufferInfo = new MediaCodec.BufferInfo();
     long timeoutUs = 0;
     int inIndex = videoDecoder.dequeueInputBuffer(timeoutUs);
     if (inIndex >= 0) {
       ByteBuffer inputBuffer = videoDecoder.getInputBuffer(inIndex);
-          
       inputBuffer.clear();
       inputBuffer.put(buffer); 
       int flags = isKey ? MediaCodec.BUFFER_FLAG_KEY_FRAME : 0;
       
       videoDecoder.queueInputBuffer(inIndex, 0, buffer.length,
           timestamp, flags);
-    }
-        
-    
+    } 
+    //get OutputIndex of frame after decoded
     int outIndex = videoDecoder.dequeueOutputBuffer(bufferInfo, timeoutUs); 
     
     while (outIndex >= 0) {
+      
         videoDecoder.releaseOutputBuffer(outIndex, true);
         outIndex = videoDecoder.dequeueOutputBuffer(bufferInfo, timeoutUs);
     }     

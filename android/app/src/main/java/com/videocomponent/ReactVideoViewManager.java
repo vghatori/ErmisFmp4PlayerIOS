@@ -36,24 +36,6 @@ public class ReactVideoViewManager extends SimpleViewManager<ReactVideoView> imp
     return new ReactVideoView(context);
   }
 
-  @ReactProp(name = "state")
-  @Override
-  public void setState(ReactVideoView view, boolean state) {
-    if (state == false) {
-      return;
-    }
-   
-    view.setState(state);
-  }
-
-  @ReactProp(name = "playerId")
-  @Override
-  public void setPlayerId(ReactVideoView view, String playerId) {
-    if (playerId == null) {
-      return;
-    }
-    view.setPlayerId(playerId);
-  }
 
   public static final String REACT_CLASS = "CustomVideoView";
 }
