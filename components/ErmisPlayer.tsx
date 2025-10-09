@@ -1,9 +1,7 @@
-import React, { useEffect, useState } from "react";
-import { Button, FlatList, StyleSheet, Text, TouchableOpacity, View } from "react-native"
+import React, { useState } from "react";
+import { FlatList, StyleSheet, Text, TouchableOpacity, View } from "react-native"
 import NativeMediaSource from "../specs/NativeMediaSource";
-import VideoNativeComponent from "../com/VideoNativeComponent";
-import Slider from "@react-native-community/slider";
-import { useWindowDimensions } from 'react-native';
+import VideoNativeComponent from "../specs/VideoNativeComponent";
 import { Icon } from 'react-native-elements'
 const DATA = [
   {
@@ -17,14 +15,7 @@ type ItemProps = {title: string};
 
 function ErmisPlayerUI() { 
     const [state, setState] = useState(true);
-    // const [duration, setDuration] = useState(60);
-    // const [position, setPosition] = useState(30);
-    //const {width, height} = useWindowDimensions();
-    //const [isLandScape, setIsLandScape] = useState(false);
-    // useEffect(() => {
-    //   if(width > height) setIsLandScape(true);
-    //   else setIsLandScape(false);
-    // },[width,height])
+
 
     const onPlayBack = () => {    
         
