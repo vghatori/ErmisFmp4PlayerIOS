@@ -9,21 +9,25 @@
     "start": "react-native start",
     "test": "jest"
   },
-
-  "codegenConfig" : {
-    "name" : "NativeMediaSourceSpec",
-    "type" : "components",
-    "jsSrcsDir" : "specs",
-    "android" : {
-      "javaPackageName" : "com.nativemediasource"
+  "codegenConfig": {
+    "name": "NativeMediaSourceSpec",
+    "type": "modules",
+    "jsSrcsDir": "specs",
+    "android": {
+      "javaPackageName": "com.nativemediasource"
+    },
+    "ios": {
+      "componentProvider": {
+        "CustomVideoView": "VideoView"
+      }
     }
   },
   "dependencies": {
-    "react": "18.3.1",
+    "@react-native-community/slider": "^5.0.1",
+    "react": "^18.3.1",
     "react-native": "0.76.0",
-    "react-native-random-uuid": "^0.1.4",
-    "react-native-uuid": "^2.0.3",
-    "react-native-video": "^6.16.1"
+    "react-native-elements": "^3.4.3",
+    "react-native-vector-icons": "^10.3.0"
   },
   "devDependencies": {
     "@babel/core": "^7.25.2",

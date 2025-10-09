@@ -8,12 +8,18 @@
 #import <Foundation/Foundation.h>
 #import "CodecBridge.h"
 #import "ErmisStreamNative-Swift.h"
-
-@implementation CodecBridge
-
+#import <CoreMedia/CoreMedia.h>
+@implementation CodecBridge {
+  CodecSwift *nativeCodec;  
+}
 RCT_EXPORT_MODULE(NativeMediaSource)
 
-CodecBridge *nativeCodec =  [[CodecBridge alloc] init];
+- (instancetype)init {
+  if (self = [super init]) {
+    nativeCodec = [[CodecSwift alloc] init];  // Initialize in init method
+  }
+  return self;
+}
 
 - (std::shared_ptr<facebook::react::TurboModule>)getTurboModule:
     (const facebook::react::ObjCTurboModule::InitParams &)params {
@@ -29,6 +35,8 @@ CodecBridge *nativeCodec =  [[CodecBridge alloc] init];
 - (void)readMessage {
   [nativeCodec readMessage];
 }
+
+
 
 
 @end
