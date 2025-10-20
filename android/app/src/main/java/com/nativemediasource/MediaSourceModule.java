@@ -41,6 +41,7 @@ public class MediaSourceModule extends NativeMediaSourceSpec {
   MediaCodec videoDecoder;
   MediaCodec audioDecoder;
   AudioTrack audioPlayer; 
+  private static String idStream;
   private static boolean isStart = false;
   private static SurfaceHolder holder;
   private WebSocket webSocket;
@@ -58,7 +59,7 @@ public class MediaSourceModule extends NativeMediaSourceSpec {
 
     OkHttpClient client = new OkHttpClient();
     Request request = new Request.Builder()
-            .url("wss://streaming.ermis.network/stream-gate/software/Ermis-streaming/c6bb6751-8595-495a-ae9c-7d21b79ef834")
+            .url("wss://streaming.ermis.network/stream-gate/software/Ermis-streaming/" + idStream)
             .build();
     webSocket = client.newWebSocket(request, new WebSocketListener() {
             @Override
@@ -101,8 +102,8 @@ public class MediaSourceModule extends NativeMediaSourceSpec {
     audioDecoder.release();
   }
 
-  @Override
-  public void readMessage() {
+  public static void attachId(String id) {
+    idStream = id;
   }
 
   private void setupDecoders(JSONObject config) {

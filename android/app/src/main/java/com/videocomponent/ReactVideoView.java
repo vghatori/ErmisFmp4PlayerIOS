@@ -37,6 +37,8 @@ public class ReactVideoView extends SurfaceView implements SurfaceHolder.Callbac
         surfaceHolder.addCallback(this);
     }
 
+
+
     @Override
     public void surfaceCreated(SurfaceHolder holder) {
         MediaSourceModule.attachSurface(holder);  
@@ -50,5 +52,11 @@ public class ReactVideoView extends SurfaceView implements SurfaceHolder.Callbac
     @Override
     public void surfaceDestroyed(SurfaceHolder holder) {
      
+    }
+    public void setSourceURL(String sourceURL) {
+        if (sourceURL == null) {
+            return;
+        }
+        MediaSourceModule.attachId(sourceURL);
     }
 }

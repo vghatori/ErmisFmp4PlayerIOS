@@ -60,8 +60,8 @@ class CodecSwift: NSObject {
   }
   
   static func attachId(Id : String) {
-    self.url = URL(string: "wss://streaming.ermis.network/stream-gate/software/Ermis-streaming/\(Id)")
-//    self.url = URL(string: "wss://streaming.ermis.network/stream-gate/software/Ermis-streaming/c6bb6751-8595-495a-ae9c-7d21b79ef834")
+//    self.url = URL(string: "wss://streaming.ermis.network/stream-gate/software/Ermis-streaming/\(Id)")
+    self.url = URL(string: "wss://streaming.ermis.network/stream-gate/software/Ermis-streaming/c6bb6751-8595-495a-ae9c-7d21b79ef834")
     
   }
   
@@ -111,7 +111,7 @@ class CodecSwift: NSObject {
     let uint32value: UInt32 = data.prefix(4).withUnsafeBytes {
         $0.load(as: UInt32.self)
     }
-    var timeStamp = CMTime(value: CMTimeValue(UInt32(bigEndian: uint32value)), timescale: 1000);
+    var timeStamp = CMTime(value: CMTimeValue(UInt32(bigEndian: uint32value)), timescale: 60000);
     let frameType : UInt8 = data[4]
     let framedata = Data(data.suffix(from: 5))
     if(frameType != 2) {
@@ -166,6 +166,7 @@ class CodecSwift: NSObject {
         guard sampleStatus == noErr else {
           return
         }
+      print(sampleBuffer!)
       if CodecSwift.videodisplayer!.isReadyForMoreMediaData {
         if #available(iOS 17.0, *) {
           CodecSwift.videodisplayer!.sampleBufferRenderer.enqueue(sampleBuffer!)
@@ -205,8 +206,7 @@ class CodecSwift: NSObject {
       guard copystatus == noErr else {
         return
       }
-    timeStamp = CMTimeConvertScale(timeStamp, timescale: 48000, method: .default)
-//      timeStamp.timescale = 48000
+      timeStamp = CMTimeConvertScale(timeStamp, timescale: 48000, method: .roundTowardZero)
       
       var sampleBuffer : CMSampleBuffer?
       
@@ -228,7 +228,8 @@ class CodecSwift: NSObject {
         guard sampleStatus == noErr else {
           return
         }
-  
+    
+      
     enqueueAudio(sampleBuffer!)
      
     }

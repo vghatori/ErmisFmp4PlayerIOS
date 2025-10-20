@@ -8,7 +8,7 @@ import com.facebook.react.uimanager.ViewManagerDelegate;
 import com.facebook.react.uimanager.annotations.ReactProp;
 import com.facebook.react.viewmanagers.CustomVideoViewManagerInterface;
 import com.facebook.react.viewmanagers.CustomVideoViewManagerDelegate;
-
+import com.nativemediasource.MediaSourceModule;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -35,7 +35,14 @@ public class ReactVideoViewManager extends SimpleViewManager<ReactVideoView> imp
   public ReactVideoView createViewInstance(ThemedReactContext context) {
     return new ReactVideoView(context);
   }
-
+  @ReactProp(name = "sourceURL")
+  @Override
+  public void setSourceURL(ReactVideoView view, String sourceURL) {
+    if (sourceURL == null) {
+      return;
+    }
+    view.setSourceURL(sourceURL);
+  }
 
   public static final String REACT_CLASS = "CustomVideoView";
 }
