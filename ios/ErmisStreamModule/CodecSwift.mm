@@ -9,6 +9,7 @@
 #import "CodecBridge.h"
 #import "ErmisStreamNative-Swift.h"
 #import <CoreMedia/CoreMedia.h>
+#import <VideoToolbox/VideoToolbox.h>
 @implementation CodecBridge {
   CodecSwift *nativeCodec;  
 }
@@ -32,11 +33,5 @@ RCT_EXPORT_MODULE(NativeMediaSource)
 - (void)stopWebSocket {
   [nativeCodec stopWebSocket];
 }
-- (void)readMessage {
-  [nativeCodec readMessage];
-}
-
-
-
 
 @end

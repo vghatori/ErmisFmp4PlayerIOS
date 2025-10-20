@@ -11,21 +11,16 @@
   },
   "codegenConfig": {
     "name": "NativeMediaSourceSpec",
-    "type": "modules",
+    "type": "all",
     "jsSrcsDir": "specs",
     "android": {
       "javaPackageName": "com.nativemediasource"
-    },
-    "ios": {
-      "componentProvider": {
-        "CustomVideoView": "VideoView"
-      }
     }
   },
   "dependencies": {
     "@react-native-community/slider": "^5.0.1",
     "react": "^18.3.1",
-    "react-native": "0.76.0",
+    "react-native": "0.76.1", 
     "react-native-elements": "^3.4.3",
     "react-native-vector-icons": "^10.3.0"
   },

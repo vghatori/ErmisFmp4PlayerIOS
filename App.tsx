@@ -9,9 +9,10 @@ import React from 'react';
 import {
   SafeAreaView,
   StyleSheet,
+  TextInput,
 } from 'react-native';
 import ErmisPlayerUI from './components/ErmisPlayer';
-import { Button } from 'react-native-elements';
+import { Button, Input } from 'react-native-elements';
 import NativeMediaSource from './specs/NativeMediaSource';
 
 
@@ -21,8 +22,8 @@ function App(): React.JSX.Element {
   return (
     <SafeAreaView style={styles.container}>
       <ErmisPlayerUI />   
-      {/* <Button title="play" onPress={() => NativeMediaSource.startWebSocket()}/>
-      <Button title="stop" onPress={() => NativeMediaSource.stopWebSocket()}/> */}
+      
+      
     </SafeAreaView>
   );
 }
@@ -32,6 +33,7 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#f5f5f5',
   },
+  
 });
 
 

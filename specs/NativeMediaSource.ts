@@ -6,7 +6,6 @@ import { TurboModuleRegistry } from "react-native";
 export interface Spec extends TurboModule {
   startWebSocket(): void;
   stopWebSocket(): void;
-  readMessage() : void;
 }
 
 export default TurboModuleRegistry.getEnforcing<Spec>(

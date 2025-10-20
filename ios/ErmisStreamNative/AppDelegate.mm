@@ -2,7 +2,10 @@
 
 #import <React/RCTBundleURLProvider.h>
 
+#import "RCTVideoView.h"
 @implementation AppDelegate
+
+
 
 - (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)launchOptions
 {
@@ -27,5 +30,13 @@
   return [[NSBundle mainBundle] URLForResource:@"main" withExtension:@"jsbundle"];
 #endif
 }
+
+- (NSDictionary<NSString *,Class<RCTComponentViewProtocol>> *)thirdPartyFabricComponents
+{
+  NSMutableDictionary * dictionary = [super thirdPartyFabricComponents].mutableCopy;
+  dictionary[@"CustomVideoView"] = [RCTVideoView class];
+  return dictionary;
+}
+
 
 @end

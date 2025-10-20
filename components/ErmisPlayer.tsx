@@ -1,7 +1,8 @@
 import React, { useState } from "react";
-import { FlatList, StyleSheet, Text, TouchableOpacity, View } from "react-native"
+import { Button, FlatList, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native"
 import NativeMediaSource from "../specs/NativeMediaSource";
-import VideoNativeComponent from "../specs/VideoNativeComponent";
+import VideoNativeComponent from "../specs/VideoViewNativeComponent.ts";
+
 import { Icon } from 'react-native-elements'
 const DATA = [
   {
@@ -14,18 +15,10 @@ type ItemProps = {title: string};
 
 
 function ErmisPlayerUI() { 
-    const [state, setState] = useState(true);
+    const [text, setText] = useState('');
 
 
-    const onPlayBack = () => {    
-        
-      if(state === true) {
-        NativeMediaSource.startWebSocket();  
-      } else {
-        NativeMediaSource.stopWebSocket();
-      } 
-      setState(!state); 
-    }
+    
 
     const Item = ({title}: ItemProps) => (
         <View style={styles.item}>
@@ -34,9 +27,6 @@ function ErmisPlayerUI() {
             </Text>
         </View>
     );
-  const handleSeek = (value : any) => {
-    console.log(value);
-  }
     
     return (
       <View style={styles.container}>
@@ -45,32 +35,22 @@ function ErmisPlayerUI() {
             renderItem={({item}) => <Item title={item.title} />}
             keyExtractor={item => item.id}
             style={{width: '100%', marginTop: 50}}
-          />      
-          <VideoNativeComponent style={styles.video} /> 
-
-
-        
-          <View style={styles.controls}>
-           
-          <TouchableOpacity onPress={onPlayBack} style={styles.button}>
-            {state ? (<Icon
-              name='play'
-              type='ionicon'
-              color='#517fa4'
-            />) : (<Icon
-              name='pause'
-              type='ionicon'
-              color='#517fa4'
-            />)}
-          </TouchableOpacity>
-          </View> 
-        
+          />   
+          
+          <VideoNativeComponent sourceURL ={text != '' ? text : ""} style={styles.video} /> 
+          <Button title="play" onPress={() => NativeMediaSource.startWebSocket()}/>
+                <Button title="stop" onPress={() => NativeMediaSource.stopWebSocket()}/>
+                  <TextInput
+                  style={styles.input}
+                  placeholder="Enter StreamId here"
+                  onChangeText={newText => setText(newText)}
+                  value={text}
+                />
       </View> 
     )
 }
 
 const styles = StyleSheet.create({
-
   container: {
     position: 'relative',
     width: '100%',
@@ -126,6 +106,15 @@ const styles = StyleSheet.create({
     marginVertical: 8,
     marginHorizontal: 16,
     justifyContent: 'center', alignItems: 'center'
+  },
+  input: {
+    height: 40,
+    borderColor: 'gray',
+    borderWidth: 1,
+    width: '80%',
+    alignSelf:'center',
+    paddingLeft:15,
+    paddingRight:15
   },
 });
 
