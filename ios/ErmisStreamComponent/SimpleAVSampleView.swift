@@ -6,6 +6,7 @@ import VideoToolbox
 final class SimpleAVSampleView: UIView {
 
     private let displayLayer = AVSampleBufferDisplayLayer()
+    private let audioplayer = AVSampleBufferAudioRenderer()
     private var controlTimebase: CMTimebase?
     
     
@@ -29,7 +30,7 @@ final class SimpleAVSampleView: UIView {
     
     func setSourceURL(Id: String) {
       CodecSwift.attachId(Id: Id)
-      CodecSwift.attachPlayer(videoplayer: displayLayer)
+      CodecSwift.attachPlayer(videoplayer: displayLayer, audioplayers: audioplayer)
     }
     
     override func layoutSubviews() {

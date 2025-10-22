@@ -125,7 +125,7 @@ public class MediaSourceModule extends NativeMediaSourceSpec {
             videoFormat.setByteBuffer("csd-0", ByteBuffer.wrap(videoDescription));
             videoFormat.setInteger(MediaFormat.KEY_PROFILE, MediaCodecInfo.CodecProfileLevel.AVCProfileHigh);
             videoFormat.setInteger(MediaFormat.KEY_LEVEL, MediaCodecInfo.CodecProfileLevel.AVCLevel31);
-            videoFormat.setInteger(MediaFormat.KEY_FRAME_RATE, 30); 
+            videoFormat.setInteger(MediaFormat.KEY_FRAME_RATE, videoConfig.getInt("frameRate")); 
             
             videoDecoder = MediaCodec.createDecoderByType(videoCodec);
             videoDecoder.configure(videoFormat, holder.getSurface(), null, 0);
