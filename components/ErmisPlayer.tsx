@@ -16,10 +16,6 @@ type ItemProps = {title: string};
 
 function ErmisPlayerUI() { 
     const [text, setText] = useState('');
-
-
-    
-
     const Item = ({title}: ItemProps) => (
         <View style={styles.item}>
             <Text style={styles.titleText}>
@@ -36,7 +32,6 @@ function ErmisPlayerUI() {
             keyExtractor={item => item.id}
             style={{width: '100%', marginTop: 50}}
           />   
-          
           <VideoNativeComponent sourceURL ={text != '' ? text : ""} style={styles.video} /> 
           <Button title="play" onPress={() => NativeMediaSource.startWebSocket()}/>
                 <Button title="stop" onPress={() => NativeMediaSource.stopWebSocket()}/>

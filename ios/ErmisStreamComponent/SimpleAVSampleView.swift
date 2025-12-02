@@ -25,7 +25,6 @@ final class SimpleAVSampleView: UIView {
         displayLayer.videoGravity = .resizeAspect
         displayLayer.backgroundColor = UIColor.black.cgColor
         layer.addSublayer(displayLayer)
-     
     }
     
     func setSourceURL(Id: String) {

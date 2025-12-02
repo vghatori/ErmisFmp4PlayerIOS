@@ -9,6 +9,8 @@ import Foundation
 import VideoToolbox
 import AVFoundation
 import AudioToolbox
+import ErmisCallNode
+
 struct VideoConfig: Codable{
   var codec : String
   var codedWidth : Int
@@ -31,8 +33,10 @@ struct StreamConfig : Codable{
 }
 
 
+
 @objcMembers
 class CodecSwift: NSObject {
+  private var fmp4demux = SegmentParser(hevc: false)
   private static var url : URL?
   private var socketSession : URLSession?
   private var socketTask : URLSessionWebSocketTask?
@@ -55,6 +59,7 @@ class CodecSwift: NSObject {
     try? audioSession.setCategory(.playback, mode: .default)
     try? audioSession.setActive(true, options: [])
     super.init()
+    
   }
   
   private func setupPlayer() {
@@ -62,9 +67,8 @@ class CodecSwift: NSObject {
   }
   
   static func attachId(Id : String) {
-//    self.url = URL(string: "wss://streaming.ermis.network/stream-gate/software/Ermis-streaming/\(Id)")
-    self.url = URL(string: "wss://streaming.ermis.network/stream-gate/software/Ermis-streaming/c6bb6751-8595-495a-ae9c-7d21b79ef834")
-    
+//    self.url = URL(string: "wss://streaming.ermis.network/stream-rgate/software/Ermis-streaming/\(Id)")
+    self.url = URL(string: "wss://streaming.ermis.network/stream-gate/software/Ermis-streaming/060f350f-9da8-422d-b14d-eb9642bea92a")
   }
   
   static func attachPlayer(videoplayer : AVSampleBufferDisplayLayer, audioplayers : AVSampleBufferAudioRenderer) {
@@ -76,7 +80,9 @@ class CodecSwift: NSObject {
   
   func startWebSocket() {
     self.socketSession = URLSession(configuration: .default)
-    self.socketTask = socketSession?.webSocketTask(with: CodecSwift.url!)
+    var request = URLRequest(url: CodecSwift.url!)
+    request.addValue("fmp4", forHTTPHeaderField: "Sec-WebSocket-Protocol")
+    self.socketTask = socketSession?.webSocketTask(with: request)
     CodecSwift.synchro.rate = 1.0
     readMessage()
   }
@@ -99,7 +105,7 @@ class CodecSwift: NSObject {
                 guard !data.isEmpty else {
                   return
                 }
-                self.decodeFrame(data)
+              self.decodeFrame(data.dropFirst())
               case .string(let config):
                 guard !config.isEmpty else {
                   return
@@ -114,21 +120,24 @@ class CodecSwift: NSObject {
   }
 
   private func decodeFrame(_ data: Data) {
-    let uint32value: UInt32 = data.prefix(4).withUnsafeBytes {
-        $0.load(as: UInt32.self)
+    let frames : ParsedSegment = try! fmp4demux.parseSegment(payload: data)
+    
+    for frame in frames.videoFrames {
+      let timeStamp = CMTime(value: CMTimeValue(frame.timestamp!), timescale: 90000);
+      decodeVideoFrame(frame.data, timestamp: timeStamp)
     }
-    var timeStamp = CMTime(value: CMTimeValue(UInt32(bigEndian: uint32value)), timescale: 1000);
-    let frameType : UInt8 = data[4]
-    let framedata = data.subdata(in: 5..<data.count)
-    if(frameType != 2) {
-      decodeVideoFrame(framedata, timestamp: timeStamp)
-    } else if(frameType == 2){
-      decodeAudioFrame(framedata, timestamp: timeStamp)
+      
+    for frame in frames.audioFrames {
+      let timeStamp = CMTime(value: CMTimeValue(frame.timestamp!), timescale: 48000);
+      decodeAudioFrame(frame.data, timestamp: timeStamp)
     }
+     
+
     
   }
   
   private func decodeVideoFrame(_ data: Data, timestamp: CMTime) {
+    
       guard let formatDesc = videoFormatDesc else {
           print("❌ Video format not configured")
           return
@@ -174,7 +183,7 @@ class CodecSwift: NSObject {
           presentationTimeStamp: timestamp,
           decodeTimeStamp: .invalid
       )
-
+    print("Timing Video: ",timestamp)
       var sampleBuffer: CMSampleBuffer?
       status = CMSampleBufferCreateReady(
           allocator: kCFAllocatorDefault,
@@ -195,7 +204,7 @@ class CodecSwift: NSObject {
 
       // Enqueue to video layer
     if CodecSwift.videodisplayer!.isReadyForMoreMediaData {
-      CodecSwift.videodisplayer!.enqueue(sampleBuffer)
+      enqueueVideo(sampleBuffer)
 
 //           Start playback if not started
           if !isPlaying {
@@ -209,6 +218,7 @@ class CodecSwift: NSObject {
   }
   
   private func decodeAudioFrame(_ data: Data, timestamp: CMTime) {
+   
       guard let formatDesc = audioFormatDesc else {
           print("❌ Audio format not configured")
           return
@@ -264,7 +274,7 @@ class CodecSwift: NSObject {
           currentTimestamp = CMTimeAdd(audioTimestamp, frameDuration)
       }
       audioTimestamp = currentTimestamp
-    
+  
       // Create packet description
       var packetDesc = AudioStreamPacketDescription(
           mStartOffset: 0,
@@ -339,7 +349,6 @@ class CodecSwift: NSObject {
         print("error")
         return nil
       }
-    
       return formatDesc!
   }
   
@@ -391,6 +400,26 @@ class CodecSwift: NSObject {
   }
 
   
+  private func enqueueVideo(_ sb: CMSampleBuffer, retries: Int = 3) {
+    
+    print(CodecSwift.videodisplayer!.isReadyForMoreMediaData)
+    if CodecSwift.videodisplayer!.isReadyForMoreMediaData {
+        CodecSwift.videodisplayer!.enqueue(sb)
+      let pts = CMSampleBufferGetPresentationTimeStamp(sb)
+          switch CodecSwift.videodisplayer!.status {
+          case .rendering:
+              print("[Video] Enqueued audio at PTS: \(pts). Status: rendering")
+          case .failed:
+              print("[Video] Renderer failed: \(CodecSwift.videodisplayer!.error?.localizedDescription ?? "Unknown")")
+          default:
+              print("[Video] Enqueued audio at PTS: \(pts). Status: \(CodecSwift.videodisplayer!.status)")
+          }
+      
+    }  else {
+        print("error")
+    }
+  }
+  
   private func enqueueAudio(_ sb: CMSampleBuffer, retries: Int = 3) {
     
     print(CodecSwift.audioplayer!.isReadyForMoreMediaData)
@@ -409,8 +438,6 @@ class CodecSwift: NSObject {
     }  else {
         print("error")
     }
- 
-    
   }
 }
 

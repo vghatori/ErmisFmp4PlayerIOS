@@ -66,7 +66,6 @@ public class MediaSourceModule extends NativeMediaSourceSpec {
             public void onMessage(WebSocket webSocket, String text) {              
                 try {
                     JSONObject json = new JSONObject(text);
-                    android.util.Log.e("websocket", "data : " + json);
                     if (json.getString("type").equals("DecoderConfigs")) {
                         setupDecoders(json);
                     }
@@ -209,7 +208,6 @@ public class MediaSourceModule extends NativeMediaSourceSpec {
         }
        
         output.write(new byte[]{0, 0, 0, 1}, 0, 4);
-
        
         byte[] nalu = new byte[naluLength];
         input.get(nalu);
@@ -246,7 +244,6 @@ public class MediaSourceModule extends NativeMediaSourceSpec {
         byte[] chunk = new byte[bufferInfo.size];
         outputBuffer.get(chunk);
         outputBuffer.clear();
-
         audioPlayer.write(chunk, 0, chunk.length);
         audioDecoder.releaseOutputBuffer(outIndex, false);
         outIndex = audioDecoder.dequeueOutputBuffer(bufferInfo, timeoutUs);
@@ -262,15 +259,13 @@ public class MediaSourceModule extends NativeMediaSourceSpec {
       inputBuffer.clear();
       inputBuffer.put(buffer); 
       int flags = isKey ? MediaCodec.BUFFER_FLAG_KEY_FRAME : 0;
-      
       videoDecoder.queueInputBuffer(inIndex, 0, buffer.length,
           timestamp, flags);
     } 
     //get OutputIndex of frame after decoded
     int outIndex = videoDecoder.dequeueOutputBuffer(bufferInfo, timeoutUs); 
     
-    while (outIndex >= 0) {
-      
+    while (outIndex >= 0) {   
         videoDecoder.releaseOutputBuffer(outIndex, true);
         outIndex = videoDecoder.dequeueOutputBuffer(bufferInfo, timeoutUs);
     }     
